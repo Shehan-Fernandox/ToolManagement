@@ -7,7 +7,7 @@ public class DBConnection {
         Connection conn=null;
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            conn=DriverManager.getConnection("jdbc:mysql://localhost/professional_tools_db","root","");
+            conn=DriverManager.getConnection("jdbc:mysql://localhost/professional_tools_db","root","root");
             System.out.println("Connection Successful");
             
         } catch (Exception e) {

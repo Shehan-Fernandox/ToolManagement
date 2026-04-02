@@ -14,8 +14,8 @@ public class BorrowersFrame extends javax.swing.JFrame {
     ResultSet rs = null;
 
     public BorrowersFrame() {
-        initComponents();
         conn = DBConnection.Connect();
+        initComponents();
         Populate();
     }
 
@@ -57,6 +57,7 @@ public class BorrowersFrame extends javax.swing.JFrame {
         jButton2 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
         jButton4 = new javax.swing.JButton();
+        tool_id_box = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setResizable(false);
@@ -65,7 +66,6 @@ public class BorrowersFrame extends javax.swing.JFrame {
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel1.setText("Borrowers' Details");
 
-        jToggleButton1.setIcon(new javax.swing.ImageIcon("C:\\Users\\Shehan\\Downloads\\back-button.png")); // NOI18N
         jToggleButton1.addActionListener(this::jToggleButton1ActionPerformed);
 
         jLabel2.setText("Borrower Name");
@@ -88,7 +88,9 @@ public class BorrowersFrame extends javax.swing.JFrame {
 
         tool_error_lbl.setForeground(new java.awt.Color(255, 0, 0));
 
+        product_name_combo.addItemListener(this::product_name_comboItemStateChanged);
         product_name_combo.addActionListener(this::product_name_comboActionPerformed);
+        product_name_combo.addPropertyChangeListener(this::product_name_comboPropertyChange);
 
         jLabel12.setText("Status");
 
@@ -214,6 +216,8 @@ public class BorrowersFrame extends javax.swing.JFrame {
                 .addContainerGap(36, Short.MAX_VALUE))
         );
 
+        tool_id_box.setText("jLabel3");
+
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
@@ -224,9 +228,11 @@ public class BorrowersFrame extends javax.swing.JFrame {
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(product_error_lbl, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jScrollPane1)
-                            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                .addComponent(jScrollPane1)
+                                .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(tool_id_box))
                         .addGap(0, 10, Short.MAX_VALUE))
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addComponent(jToggleButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -246,6 +252,8 @@ public class BorrowersFrame extends javax.swing.JFrame {
                     .addComponent(product_error_lbl, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(jPanel1Layout.createSequentialGroup()
                         .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(tool_id_box)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 317, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
                         .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
@@ -283,8 +291,17 @@ public class BorrowersFrame extends javax.swing.JFrame {
         Insert();
     }//GEN-LAST:event_jButton1ActionPerformed
 
+    private void product_name_comboItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_product_name_comboItemStateChanged
+        if (evt.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
+            get_id();
+        }
+    }//GEN-LAST:event_product_name_comboItemStateChanged
+
+    private void product_name_comboPropertyChange(java.beans.PropertyChangeEvent evt) {//GEN-FIRST:event_product_name_comboPropertyChange
+
+    }//GEN-LAST:event_product_name_comboPropertyChange
+
     ///////////////////////////////////////////////////////////////////////////
-    
     public void Insert() {
         String name = borrow_name_box.getText();
         String nic = nic_box.getText();
@@ -321,28 +338,50 @@ public class BorrowersFrame extends javax.swing.JFrame {
     }
 
     ///////////////////////////////////////////////////////////////////////////
-public void Populate() {
-    // Clear existing items first
-    product_name_combo.removeAllItems();
+    public void Populate() {
+        try {
+            String query = "SELECT tool_name FROM tools";
+            pst = conn.prepareStatement(query);
+            rs = pst.executeQuery();
 
-    String query = "SELECT id, tool_name FROM tools";
+            javax.swing.DefaultComboBoxModel model = new javax.swing.DefaultComboBoxModel();
 
-    try (PreparedStatement pst = conn.prepareStatement(query);
-         ResultSet rs = pst.executeQuery()) {
+            while (rs.next()) {
+                model.addElement(rs.getString("tool_name"));
+            }
 
-        while (rs.next()) {
-            int id = rs.getInt("id");
-            String name = rs.getString("tool_name");
+            product_name_combo.setModel(model);
 
-            // Add Tool object directly
-            product_name_combo.addItem(new Tool(id, name));
+            if (product_name_combo.getItemCount() > 0) {
+                product_name_combo.setSelectedIndex(0);
+                get_id();
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void get_id() {
+        if (product_name_combo.getSelectedItem() == null) {
+            return;
         }
 
-    } catch (SQLException e) {
-        e.printStackTrace();
-        JOptionPane.showMessageDialog(this, "Error loading tools: " + e.getMessage());
+        String data = product_name_combo.getSelectedItem().toString();
+
+        try {
+            String query = "SELECT id FROM tools WHERE tool_name = ?";
+            pst = conn.prepareStatement(query);
+            pst.setString(1, data);
+            rs = pst.executeQuery();
+
+            if (rs.next()) {
+                tool_id_box.setText(String.valueOf(rs.getInt("id")));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
-}
 
     public static void main(String args[]) {
         /* Set the Nimbus look and feel */
@@ -396,5 +435,6 @@ public void Populate() {
     private javax.swing.JComboBox<String> status_combo;
     private javax.swing.JLabel status_error_lbl;
     private javax.swing.JLabel tool_error_lbl;
+    private javax.swing.JLabel tool_id_box;
     // End of variables declaration//GEN-END:variables
 }
